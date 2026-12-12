@@ -55,7 +55,7 @@ test('alle DATEIEN existieren', () => {
 test('jede Datei der App steht in DATEIEN', () => {
   for (const ordner of ['js', 'css', 'fonts', 'icons', 'data']) {
     for (const f of readdirSync(new URL(ordner, wurzel))) {
-      if (['OFL.txt', 'stations-seed.json'].includes(f)) continue;
+      if (f === 'OFL.txt') continue;
       assert.ok(dateien.includes(`${ordner}/${f}`), `${ordner}/${f} fehlt in sw.js`);
     }
   }
