@@ -1,80 +1,62 @@
-const CACHE = 'funnyangle-v4';
-
-const STATIC = [
+// Hält die ganze App auf dem Gerät. VERSION ist die Prüfsumme der Dateien: npm test nennt den richtigen Wert.
+const VERSION = '393b91a4be87';
+const DATEIEN = [
   './',
-  './index.html',
-  './tour.html',
-  './station.html',
-  './settings.html',
-  './crew.html',
-  './result.html',
-  './admin.html',
-  './css/style.css',
-  './js/firebase.js',
-  './js/sync.js',
-  './js/app.js',
-  './js/map.js',
-  './js/tour.js',
-  './js/quiz.js',
-  './js/crew.js',
-  './manifest.json',
-  './icon.svg',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
+  'index.html',
+  'manifest.json',
+  'icon.svg',
+  'icons/icon-180.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'css/style.css',
+  'fonts/instrument-sans.woff2',
+  'data/touren.json',
+  'js/app.js',
+  'js/ansicht.js',
+  'js/speicher.js',
+  'js/stand.js',
+  'js/wege.js'
 ];
+const EIGENE = 'funnyangle-';
+const LAGER = EIGENE + VERSION;
 
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(STATIC))
-  );
-  self.skipWaiting();
-});
+async function hole(lager, pfad) {
+  const antwort = await fetch(pfad, { cache: 'reload' });
+  if (!antwort.ok) throw new Error(`${pfad}: ${antwort.status}`);
+  await lager.put(pfad, antwort.clone());
+  return antwort;
+}
 
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-
-  const url = event.request.url;
-
-  // Firebase — immer live, nie cachen
-  if (url.includes('firestore.googleapis.com') ||
-      url.includes('firebase.googleapis.com') ||
-      url.includes('identitytoolkit.googleapis.com') ||
-      url.includes('securetoken.googleapis.com')) {
-    return;
+async function installiere() {
+  const lager = await caches.open(LAGER);
+  try {
+    await Promise.all(DATEIEN.map(d => hole(lager, d)));
+    const { orte } = await (await lager.match('data/touren.json')).clone().json();
+    await Promise.all(Object.values(orte).filter(o => o.bild).map(o => hole(lager, o.bild)));
+  } catch (fehler) {
+    await caches.delete(LAGER);
+    throw fehler;
   }
+  await self.skipWaiting();
+}
 
-  // OSM-Kartenkacheln — network first, dann Cache
-  if (url.includes('tile.openstreetmap.org')) {
-    event.respondWith(
-      fetch(event.request).then(res => {
-        const clone = res.clone();
-        caches.open(CACHE).then(c => c.put(event.request, clone));
-        return res;
-      }).catch(() => caches.match(event.request))
-    );
-    return;
-  }
+async function raeumeAuf() {
+  const namen = await caches.keys();
+  await Promise.all(namen.filter(n => n.startsWith(EIGENE) && n !== LAGER).map(n => caches.delete(n)));
+  await self.clients.claim();
+}
 
-  // Alles andere — cache first
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(res => {
-        if (res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE).then(c => c.put(event.request, clone));
-        }
-        return res;
-      });
-    })
-  );
+async function antworte(anfrage) {
+  const start = new URL('./', self.registration.scope).pathname;
+  const pfad = new URL(anfrage.url).pathname;
+  const istApp = anfrage.mode === 'navigate' && (pfad === start || pfad === start + 'index.html');
+  const lager = await caches.open(LAGER);
+  return await lager.match(istApp ? 'index.html' : anfrage) ?? fetch(anfrage);
+}
+
+self.addEventListener('install', e => e.waitUntil(installiere()));
+self.addEventListener('activate', e => e.waitUntil(raeumeAuf()));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith(antworte(e.request));
 });
