@@ -1,5 +1,5 @@
 // Hält die ganze App auf dem Gerät. VERSION ist die Prüfsumme der Dateien: npm test nennt den richtigen Wert.
-const VERSION = '53575dcdcfc8';
+const VERSION = 'aee599a27e04';
 const DATEIEN = [
   './',
   'index.html',
@@ -10,11 +10,13 @@ const DATEIEN = [
   'icons/icon-512.png',
   'css/style.css',
   'fonts/instrument-sans.woff2',
+  'data/stadtplan.svg',
   'data/touren.json',
   'js/app.js',
   'js/ansicht.js',
-  'js/speicher.js',
-  'js/stand.js',
+  'js/gedaechtnis.js',
+  'js/plan.js',
+  'js/vorlesen.js',
   'js/wege.js'
 ];
 const EIGENE = 'funnyangle-';

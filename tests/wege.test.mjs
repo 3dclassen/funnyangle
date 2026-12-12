@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { weg, summe, dauerText, entfernungText, himmelsrichtung, kartenLink, form } from '../js/wege.js';
+import { weg, summe, dauerText, entfernungText, himmelsrichtung, kartenLink } from '../js/wege.js';
 
 const inhalt = JSON.parse(readFileSync(new URL('../data/touren.json', import.meta.url), 'utf8'));
 const tour = id => inhalt.touren.find(t => t.id === id);
@@ -55,12 +55,4 @@ test('Karten-Link', () => {
   assert.equal(kartenLink(ort, 'rad', false), basis + 'bicycling');
   assert.equal(kartenLink(ort, 'rad', true), basis + 'walking');
   assert.equal(kartenLink(ort, 'fuss', false), basis + 'walking');
-});
-
-test('form bleibt im Rahmen, Norden oben', () => {
-  for (const t of inhalt.touren) for (const [x, y] of form(inhalt, t, 139, 96, 8)) {
-    assert.ok(x >= 7.99 && x <= 131.01 && y >= 7.99 && y <= 88.01, `${t.id} ${x} ${y}`);
-  }
-  const p = form(inhalt, tour('schanze'), 139, 96, 8);
-  assert.ok(p[1][1] < p[0][1], 'Rote Flora liegt nördlich der Schilleroper');
 });

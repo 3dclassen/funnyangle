@@ -48,15 +48,3 @@ export function kartenLink(ort, modus, nah) {
   const art = modus === 'rad' && !nah ? 'bicycling' : 'walking';
   return `https://www.google.com/maps/dir/?api=1&destination=${ort.lat},${ort.lng}&travelmode=${art}`;
 }
-
-// Form der Route als Punkte für die Tour-Kachel, Norden oben.
-export function form(inhalt, tour, breite, hoehe, rand) {
-  const punkte = tour.orte.map(id => [inhalt.orte[id].lng * LAENGE, inhalt.orte[id].lat]);
-  const xs = punkte.map(p => p[0]), ys = punkte.map(p => p[1]);
-  const x0 = Math.min(...xs), y0 = Math.min(...ys);
-  const mass = Math.min(
-    (breite - 2 * rand) / (Math.max(...xs) - x0),
-    (hoehe - 2 * rand) / (Math.max(...ys) - y0)
-  );
-  return punkte.map(([x, y]) => [rand + (x - x0) * mass, hoehe - rand - (y - y0) * mass]);
-}

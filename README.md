@@ -1,6 +1,6 @@
 # funnyangle
 
-Touren durch Hamburg zum Selberlaufen. Tour aussuchen, loslaufen, an jedem Ort eine kurze Geschichte lesen.
+Touren durch Hamburg zum Selberlaufen. Tour aussuchen oder selbst zusammenstellen, loslaufen, an jedem Ort eine kurze Geschichte lesen. Karte aller Orte, Logbuch der Besuche und Sterne liegen auf dem eigenen Gerät.
 
 https://3dclassen.github.io/funnyangle/
 
@@ -22,4 +22,4 @@ npm test
 
 Nach jeder Änderung nennt der Test eine neue Versionsnummer. Sie gehört in `sw.js`, sonst sehen Handys weiter den alten Stand.
 
-Orte, Geschichten und Touren stehen in `data/touren.json`. Schrift: Instrument Sans, Lizenz in `fonts/OFL.txt`.
+Orte, Geschichten und Touren stehen in `data/touren.json`. Der Stadtplan in `data/stadtplan.svg` ist aus Daten von OpenStreetMap gezeichnet (© OpenStreetMap-Mitwirkende, ODbL), siehe `scripts/stadtplan.mjs`. Schrift: Instrument Sans, Lizenz in `fonts/OFL.txt`.
