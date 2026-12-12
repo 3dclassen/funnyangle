@@ -101,6 +101,8 @@ test('Frage: Auflösung erst nach der Antwort', () => {
   assert.match(text(richtig), /Stimmt\. .*erkämpften/);
   assert.match(text(ansicht(antworte(offen, 0), inhalt, null).inhalt), /Knapp daneben\./);
   assert.equal(anzahl(richtig, 'disabled'), 3);
+  assert.match(text(richtig), /Hochhäuser und Büros \(richtige Antwort\)/);
+  assert.ok(!vorher.includes('richtige Antwort'));
 });
 
 test('Ziel bietet nur an, was funktioniert', () => {

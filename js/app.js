@@ -1,12 +1,14 @@
 // Verbindet Inhalte, Stand und Ansicht mit Klicks, Zurück-Taste und Speicher.
 import { START, weiter, zurueck, oeffneTour, springe, setzeModus, antworte } from './stand.js';
 import { ansicht } from './ansicht.js';
-import { lade, merke, raeumeAuf } from './speicher.js';
+import { lade, merke, raeumeAuf, pruefe } from './speicher.js';
 
 const $ = s => document.querySelector(s);
 const speicher = (() => { try { return window.localStorage; } catch { return null; } })();
 
-let inhalt, stand = START, tiefe = 0;
+const SPERRE = 350; // Millisekunden
+
+let inhalt, stand = START, tiefe = 0, letzterSchritt = -SPERRE;
 
 function zeichne() {
   const { inhalt: html, knopf } = ansicht(stand, inhalt, stand.phase === 'start' ? lade(speicher, inhalt) : null);
@@ -36,13 +38,15 @@ function ausrichten() {
 
 function zeige(neu) {
   stand = neu;
-  merke(speicher, stand);
   zeichne();
   ausrichten();
+  letzterSchritt = performance.now();
 }
 
+// Gemerkt wird nur nach vorn. Wer zurückblättert, behält seinen Fortschritt.
 function gehe(neu) {
   history.pushState({ stand: neu, tiefe: ++tiefe }, '');
+  merke(speicher, neu);
   zeige(neu);
 }
 
@@ -89,7 +93,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-tun]');
   const zurueckKachel = b?.dataset.tun === 'zurueck';
   // Der zweite Klick eines Doppeltipps trifft schon die nächste Ansicht und soll dort nichts auslösen.
-  if (e.detail > 1 && !zurueckKachel) return;
+  // Das iPhone zählt Tipps nicht mit, deshalb zusätzlich die kurze Sperre.
+  if (!zurueckKachel && (e.detail > 1 || performance.now() - letzterSchritt < SPERRE)) return;
   if (e.target.closest('#weiter')) gehe(weiter(stand, inhalt));
   else if (b) tun[b.dataset.tun](b.dataset);
 });
@@ -97,35 +102,22 @@ document.addEventListener('click', e => {
 addEventListener('popstate', e => {
   if (!inhalt) return;
   tiefe = e.state?.tiefe ?? 0;
-  zeige(e.state?.stand ?? START);
+  zeige(pruefe(e.state?.stand, inhalt) ?? START);
 });
 
-// Nach dem Neuladen gilt der Stand aus dem Verlauf nur, wenn er noch zu den Inhalten passt.
-function ausVerlauf() {
-  const s = history.state?.stand;
-  if (!s) return null;
-  if (s.phase === 'start') return START;
-  const tour = inhalt.touren.find(t => t.id === s.tour);
-  if (!tour) return null;
-  if (s.phase === 'vorschau') return setzeModus(oeffneTour(inhalt, s.tour), s.modus);
-  if (s.phase === 'ziel') return { ...s, index: tour.orte.length - 1 };
-  return lade({ getItem: () => JSON.stringify({ v: 2, stand: s }) }, inhalt);
-}
-
 async function starte() {
-  $('#inhalt').replaceChildren();
   try {
     const antwort = await fetch('data/touren.json');
     if (!antwort.ok) throw new Error(antwort.status);
     inhalt = await antwort.json();
   } catch {
     $('#inhalt').innerHTML = '<div class="hinweis"><p>Das hat nicht geklappt. Prüf Deine Verbindung.</p><button class="kachel karte" id="nochmal">Noch mal versuchen</button></div>';
-    $('#nochmal').addEventListener('click', starte);
+    $('#nochmal').addEventListener('click', () => { $('#inhalt').innerHTML = '<p class="hinweis">Lädt …</p>'; starte(); });
     return;
   }
   raeumeAuf(speicher);
   const geteilt = new URLSearchParams(location.search).get('t');
-  const alt = geteilt ? null : ausVerlauf();
+  const alt = geteilt ? null : pruefe(history.state?.stand, inhalt);
   tiefe = alt ? history.state.tiefe : 0;
   const erster = alt ?? (geteilt ? oeffneTour(inhalt, geteilt) : START);
   history.replaceState({ stand: erster, tiefe }, '', location.pathname);

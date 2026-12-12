@@ -67,7 +67,7 @@ function frage(stand, ort) {
   const fertig = stand.antwort !== null;
   const art = i => !fertig ? '' : i === richtig ? ' blau' : i === stand.antwort ? ' falsch' : '';
   return `<h3>${esc(text)}</h3>
-    <div class="antworten">${antworten.map((a, i) => `<button class="kachel${art(i)}" data-tun="antwort" data-index="${i}"${fertig ? ' disabled' : ''}>${esc(a)}</button>`).join('')}</div>
+    <div class="antworten">${antworten.map((a, i) => `<button class="kachel${art(i)}" data-tun="antwort" data-index="${i}"${fertig ? ' disabled' : ''}>${esc(a)}${fertig && i === richtig ? ' <span class="nur-vorlesen">(richtige Antwort)</span>' : ''}</button>`).join('')}</div>
     ${fertig ? `<div tabindex="-1" data-ergebnis><p><b>${stand.antwort === richtig ? 'Stimmt.' : 'Knapp daneben.'}</b> ${esc(danach)}</p>${ungeprueft(ort) ? '<p class="klein grau">Auch das ist noch ungeprüft.</p>' : ''}</div>` : ''}`;
 }
 

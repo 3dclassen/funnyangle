@@ -1,5 +1,5 @@
 // Hält die ganze App auf dem Gerät. VERSION ist die Prüfsumme der Dateien: npm test nennt den richtigen Wert.
-const VERSION = '393b91a4be87';
+const VERSION = '53575dcdcfc8';
 const DATEIEN = [
   './',
   'index.html',
@@ -27,7 +27,7 @@ async function hole(lager, pfad) {
   return antwort;
 }
 
-async function installiere() {
+async function fuelle() {
   const lager = await caches.open(LAGER);
   try {
     await Promise.all(DATEIEN.map(d => hole(lager, d)));
@@ -37,7 +37,22 @@ async function installiere() {
     await caches.delete(LAGER);
     throw fehler;
   }
+}
+
+async function installiere() {
+  await fuelle();
   await self.skipWaiting();
+}
+
+// Andere Apps unter derselben Adresse können unseren Speicher löschen. Dann beim nächsten Besuch neu füllen.
+async function fuelleNach() {
+  const lager = await caches.open(LAGER);
+  if (!await lager.match('index.html')) await fuelle().catch(() => {});
+}
+
+function istApp(anfrage) {
+  const start = new URL('./', self.registration.scope).pathname;
+  return anfrage.mode === 'navigate' && [start, start + 'index.html'].includes(new URL(anfrage.url).pathname);
 }
 
 async function raeumeAuf() {
@@ -47,11 +62,8 @@ async function raeumeAuf() {
 }
 
 async function antworte(anfrage) {
-  const start = new URL('./', self.registration.scope).pathname;
-  const pfad = new URL(anfrage.url).pathname;
-  const istApp = anfrage.mode === 'navigate' && (pfad === start || pfad === start + 'index.html');
   const lager = await caches.open(LAGER);
-  return await lager.match(istApp ? 'index.html' : anfrage) ?? fetch(anfrage);
+  return await lager.match(istApp(anfrage) ? 'index.html' : anfrage) ?? fetch(anfrage);
 }
 
 self.addEventListener('install', e => e.waitUntil(installiere()));
@@ -59,4 +71,5 @@ self.addEventListener('activate', e => e.waitUntil(raeumeAuf()));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(antworte(e.request));
+  if (istApp(e.request)) e.waitUntil(fuelleNach());
 });

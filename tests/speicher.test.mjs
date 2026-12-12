@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lade, merke, raeumeAuf } from '../js/speicher.js';
+import { lade, merke, raeumeAuf, pruefe } from '../js/speicher.js';
 import { START } from '../js/stand.js';
 
 const inhalt = JSON.parse(readFileSync(new URL('../data/touren.json', import.meta.url), 'utf8'));
@@ -50,4 +50,14 @@ test('raeumeAuf() lässt fremde Schlüssel und den Stand stehen', () => {
   const s = speicher({ fa_stations: '1', fa_routes: '1', fa_visited: '1', fa_selected_tour: '1', fa_saved_tours: '1', fa_prefs: '1', festival_x: '1', fa_stand: 'x' });
   raeumeAuf(s);
   assert.deepEqual([...s.m.keys()], ['festival_x', 'fa_stand']);
+});
+
+test('pruefe() lässt nur Verlaufseinträge durch, die zu den Inhalten passen', () => {
+  assert.deepEqual(pruefe(START, inhalt), START);
+  assert.deepEqual(pruefe(unterwegs, inhalt), unterwegs);
+  const vorschau = { ...START, tour: 'schanze', modus: 'rad', phase: 'vorschau' };
+  assert.deepEqual(pruefe(vorschau, inhalt), vorschau);
+  assert.equal(pruefe({ ...unterwegs, index: 99, phase: 'ziel' }, inhalt).index, 5);
+  for (const s of [null, undefined, {}, { ...unterwegs, tour: 'weg' }, { ...unterwegs, karte: 9 }, { ...vorschau, tour: 'weg' },
+    { ...vorschau, modus: 'boot' }, { ...unterwegs, phase: 'ziel', tour: 'weg' }]) assert.equal(pruefe(s, inhalt), null, JSON.stringify(s));
 });

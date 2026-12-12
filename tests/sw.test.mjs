@@ -103,6 +103,21 @@ test('Seitenaufruf mit Parametern bekommt die App aus dem Speicher', async () =>
   assert.equal((await u.loese('fetch', { request: { method: 'GET', mode: 'navigate', url: ORIGIN + 'station.html' } })).von, ORIGIN + 'station.html');
 });
 
+test('geleerter Speicher füllt sich beim nächsten Seitenaufruf wieder', async () => {
+  const u = umgebung();
+  const a = await u.loese('fetch', { request: { method: 'GET', mode: 'navigate', url: ORIGIN } });
+  assert.equal(a.von, ORIGIN);
+  const lager = u.lager.get(`funnyangle-${VERSION}`);
+  for (const d of dateien) assert.ok(lager.has(ORIGIN + d), d);
+  assert.ok(!u.protokoll.includes('skipWaiting'));
+});
+
+test('misslingt das Nachfüllen, bleibt kein halber Speicher zurück', async () => {
+  const u = umgebung({ kaputt: 'css/style.css' });
+  assert.equal((await u.loese('fetch', { request: { method: 'GET', mode: 'navigate', url: ORIGIN } })).von, ORIGIN);
+  assert.deepEqual([...u.lager.keys()], []);
+});
+
 test('fremde Adressen und andere Methoden bleiben unberührt', async () => {
   const u = umgebung();
   assert.equal(await u.loese('fetch', { request: { method: 'GET', mode: 'cors', url: 'https://anderswo.test/x' } }), undefined);
